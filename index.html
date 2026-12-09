@@ -1453,6 +1453,22 @@ body{-webkit-tap-highlight-color:rgba(201,162,78,.18)}
 @media (max-width:560px){ .shop-head-ed{flex-direction:column} .shop-it-head{flex-wrap:wrap;row-gap:.3rem} .shop-it-name{flex:1 1 calc(100% - 4rem)} .shop-it-price{margin-left:auto} .shop-it-body{padding-left:.6rem} .shop-builder-foot{flex-direction:column;align-items:stretch} .shop-buyer .grow{display:none} }
 .shop-builder .row > .inp.grow{width:auto;flex:1;min-width:10rem}
 
+/* estoque */
+.stk{display:inline-flex;align-items:center;border:1px solid var(--seam);border-radius:99px;overflow:hidden;flex:none;background:var(--field)}
+.stk-b{width:1.8rem;height:1.8rem;border:none;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:1.05rem;line-height:1;padding:0}
+.stk-b:hover:not(:disabled){background:rgba(201,162,78,.18)}
+.stk-b:disabled{opacity:.35;cursor:default}
+.stk-b.inf{font-size:1.25rem;border-left:1px solid var(--seam)}
+.stk-b.inf[aria-pressed="true"]{background:rgba(201,162,78,.28);color:var(--gold2)}
+.stk-in{width:2.9rem;height:1.8rem;text-align:center;border:none;border-left:1px solid var(--seam);border-right:1px solid var(--seam);background:transparent;color:var(--text);font:inherit;padding:0}
+.stk-in::placeholder{color:var(--gold2);opacity:1;font-size:1.2rem}
+.stk-in:focus{outline:none;background:rgba(201,162,78,.15)}
+.shop-chip .stk-in{width:2.6rem;height:1.45rem;margin-left:.45rem;border:1px solid var(--seam);border-radius:99px;background:var(--field)}
+.stk-pill{flex:none;font-size:.85rem;color:var(--muted);white-space:nowrap}
+.stk-pill b{color:var(--text);font-size:1rem}
+.stk-pill.out{color:var(--dangerT);font-family:var(--fsc);letter-spacing:.03em}
+.shop-it.soldout .shop-it-name b,.shop-it.soldout .ei-price{opacity:.55}
+
 /* ===== Diário de Campanha ===== */
 .dy-open-btn{display:flex;align-items:center;gap:.9rem;width:100%;text-align:left;padding:.8rem 1rem;border:1.5px solid var(--ink3);border-radius:var(--r);background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,.08));color:var(--ink);cursor:pointer;font:inherit;transition:border-color .15s,transform .15s}
 .dy-open-btn:hover{border-color:var(--crim);transform:translateY(-1px)}
@@ -6773,6 +6789,19 @@ function shopBuyer(){ const pcs=myPCs(); let s=pcs.find(x=>x.id===S.shopBuyer); 
 const shopById = id=> (S.shops||[]).find(s=>s.id===id)||null;
 const shopsPath = ()=> `campaigns/${S.campId}/shops`;
 const offersPath = ()=> `campaigns/${S.campId}/shopOffers`;
+/* ---- estoque: um documento por item em shopStock/<loja>__<item> com {shop, q}. Sem documento = infinito (∞). ---- */
+const stockPath = (shopId,itemId)=> `campaigns/${S.campId}/shopStock/${shopId}__${itemId}`;
+function stockOf(shopId,itemId){ const v=(S.stock||{})[shopId+'__'+itemId]; return v==null?null:v; }
+function parseStk(v){ v=String(v??'').trim(); if(!v||v==='∞'||/^inf/i.test(v)) return null; const n=parseInt(v.replace(/\D/g,''),10); return isFinite(n)?Math.min(99999,Math.max(0,n)):null; }
+function setStock(shopId,itemId,q){ const k=shopId+'__'+itemId; S.stock=S.stock||{};
+  if(q==null){ delete S.stock[k]; return Store.del(stockPath(shopId,itemId)); }
+  S.stock[k]=q; return Store.set(stockPath(shopId,itemId),{shop:shopId,q}); }
+async function takeStock(shopId,itemId,q){ const p=stockPath(shopId,itemId);
+  if(Store.db) await Store.db.doc(p).update({q:firebase.firestore.FieldValue.increment(-1)}); else await Store.update(p,{q:q-1});
+  S.stock[shopId+'__'+itemId]=Math.max(0,q-1); }
+function stockCtl(shop,it){ const q=stockOf(shop.id,it.id);
+  return `<span class="stk" role="group" aria-label="Estoque de ${h(it.name)}"><button class="stk-b" data-act="shopStkStep" data-v="${it.id}" data-d="-1" ${q==null||q===0?'disabled':''} aria-label="Um a menos">−</button><input class="stk-in" data-act-change="shopStkSet" data-v="${it.id}" data-k="stk:${it.id}" inputmode="numeric" value="${q==null?'':q}" placeholder="∞" aria-label="Quantidade (vazio = infinito)" title="Quantidade em estoque. Vazio = ∞"><button class="stk-b" data-act="shopStkStep" data-v="${it.id}" data-d="1" aria-label="Um a mais">+</button><button class="stk-b inf" data-act="shopStkInf" data-v="${it.id}" aria-pressed="${q==null}" title="Estoque infinito" aria-label="Estoque infinito">∞</button></span>`; }
+function stockPill(q){ return `<span class="stk-pill ${q===0?'out':''}" ${q==null?'title="Estoque infinito"':''}>${q==null?'Estoque: <b>∞</b>':q===0?'Esgotado':'Estoque: <b>'+q+'</b>'}</span>`; }
 function cleanShop(r){
   const items=Array.isArray(r.items)?r.items.filter(i=>i&&typeof i==='object').map(i=>({id:String(i.id||rid('si')),key:String(i.key||''),k:String(i.k||'custom'),name:String(i.name||'Item').slice(0,120),desc:String(i.desc||'').slice(0,8000),cat:String(i.cat||''),sub:String(i.sub||''),cp:i.cp==null||!isFinite(+i.cp)?null:Math.max(0,Math.round(+i.cp)),disc:SHOP_DISC.includes(+i.disc)&&i.disc!=null?+i.disc:null,ref:i.ref==null?null:String(i.ref),l:i.l==null?null:+i.l})):[];
   return {id:r.id,name:String(r.name||'Loja sem nome').slice(0,80),vendor:String(r.vendor||'').slice(0,80),img:safeImg(r.img)||'',visible:!!r.visible,discount:SHOP_DISC.includes(+r.discount)?+r.discount:0,items,createdAt:+r.createdAt||0,updatedAt:+r.updatedAt||0};
@@ -6790,6 +6819,9 @@ function shopsWatch(cid){
   const q=gm?{}:{where:[['visible','==',true]]};
   campUnsubs.push(Store.watch(`campaigns/${cid}/shops`,q,rows=>{ if(S.campId!==cid) return; S.shops=rows.map(cleanShop).sort((a,b)=>a.createdAt-b.createdAt);
     if(S.shopOpen&&!shopById(S.shopOpen)) S.shopOpen=null; if(S.campTab==='shops') safeRender(); }));
+  S.stock={};
+  campUnsubs.push(Store.watch(`campaigns/${cid}/shopStock`,{},rows=>{ if(S.campId!==cid) return; const m={}; rows.forEach(r=>{ const q=parseInt(r.q,10); if(isFinite(q)) m[r.id]=Math.max(0,q); }); S.stock=m;
+    if(S.campTab==='shops'&&S.shopOpen&&!S.shopEd) safeRender(); }));
   const oq=gm?{}:{where:[['by','==',S.me.id]]};
   let first=true;
   campUnsubs.push(Store.watch(`campaigns/${cid}/shopOffers`,oq,rows=>{ if(S.campId!==cid) return;
@@ -6828,7 +6860,7 @@ function viewShops(){
 
 /* ---- construtor (mestre) ---- */
 function shopEdNew(shop){
-  const sel={}; (shop?shop.items:[]).forEach(it=>sel[it.key||it.id]=it);
+  const sel={}; (shop?shop.items:[]).forEach(it=>sel[it.key||it.id]={...it,stock:stockOf(shop.id,it.id)});
   return {id:shop?shop.id:null,name:shop?shop.name:'',vendor:shop?shop.vendor:'',img:shop?shop.img:'',visible:shop?shop.visible:false,discount:shop?shop.discount:0,sel,order:Object.keys(sel),cat:'Arma',q:'',rar:'',cu:{name:'',price:'',cat:'',desc:''},loading:!SHOP_CAT};
 }
 function shopPickRows(){
@@ -6853,7 +6885,7 @@ function shopCustomForm(){
 }
 function shopSelChips(){
   const E=S.shopEd, ks=E.order.filter(k=>E.sel[k]);
-  return ks.length?ks.map(k=>`<span class="shop-chip">${h(E.sel[k].name)}<button class="icon-btn" data-act="shopUnpick" data-key="${h(k)}" aria-label="Tirar ${h(E.sel[k].name)} da loja">${IC.x}</button></span>`).join(''):'<span class="small muted">Nenhum item escolhido ainda.</span>';
+  return ks.length?ks.map(k=>`<span class="shop-chip">${h(E.sel[k].name)}<input class="stk-in" data-stk="${h(k)}" inputmode="numeric" placeholder="∞" value="${E.sel[k].stock==null?'':E.sel[k].stock}" aria-label="Quantidade de ${h(E.sel[k].name)} (vazio = infinito)" title="Quantidade em estoque. Vazio = ∞"><button class="icon-btn" data-act="shopUnpick" data-key="${h(k)}" aria-label="Tirar ${h(E.sel[k].name)} da loja">${IC.x}</button></span>`).join(''):'<span class="small muted">Nenhum item escolhido ainda.</span>';
 }
 function viewShopBuilder(){
   const E=S.shopEd, n=E.order.filter(k=>E.sel[k]).length;
@@ -6871,6 +6903,7 @@ function viewShopBuilder(){
           <span class="row small" style="gap:.4rem">Desconto da loja <span class="lvl-chips">${SHOP_DISC.map(d=>`<button data-act="shopEdDisc" data-v="${d}" aria-pressed="${E.discount===d}">${d?'−'+d+'%':'Nenhum'}</button>`).join('')}</span></span></div>
       </div></div>
     <h3 class="sec-t" style="margin-top:1rem">Itens da loja <span class="pill" id="shopSelN">${n}</span></h3>
+    <p class="small muted" style="margin:.1rem 0 .4rem">O número ao lado de cada item é a quantidade em estoque. Deixe em <b>∞</b> para não acabar nunca.</p>
     <div class="shop-chips" id="shopChips">${shopSelChips()}</div>
     <div class="lvl-chips" style="margin:.8rem 0 .5rem">${SHOP_CATS.map(([k,l])=>`<button data-act="shopEdCat" data-v="${k}" aria-pressed="${E.cat===k}">${l}</button>`).join('')}</div>
     ${E.cat!=='custom'?`<div class="row" style="gap:.6rem;margin-bottom:.4rem"><input class="inp grow" placeholder="Buscar pelo nome" data-shoped="q" data-k="shoped.q" value="${h(E.q)}" aria-label="Buscar item">
@@ -6914,14 +6947,15 @@ function viewShop(shop){
   </div>`;
 }
 function shopItemRow(shop,it,gm,buyer,wallet){
-  const open=!!(S.exp||{})['shop:'+it.id], ed=gm&&S.shopEditItem===it.id, d=shopDiscOf(shop,it), p=shopPrice(shop,it), on=!!(S.shopSel||{})[it.id];
-  return `<div class="shop-it ${open?'open':''} ${on?'sel':''}">
+  const open=!!(S.exp||{})['shop:'+it.id], ed=gm&&S.shopEditItem===it.id, d=shopDiscOf(shop,it), p=shopPrice(shop,it), on=!!(S.shopSel||{})[it.id], q=stockOf(shop.id,it.id);
+  return `<div class="shop-it ${open?'open':''} ${on?'sel':''} ${q===0?'soldout':''}">
     <div class="shop-it-head">
       ${gm?`<input type="checkbox" class="shop-sel" data-act-change="shopSelIt" data-v="${it.id}" ${on?'checked':''} aria-label="Selecionar ${h(it.name)}">`:''}
       <button class="chev" data-act="shopExp" data-v="${it.id}" aria-expanded="${open}" aria-label="${open?'Recolher':'Ver descrição de'} ${h(it.name)}">${IC.chev}</button>
       <button class="shop-it-name" data-act="shopExp" data-v="${it.id}"><b>${h(it.name)}</b><span class="small muted">${h(it.sub||it.cat||'')}</span></button>
       <span class="shop-it-price">${d&&it.cp!=null?`<s class="small muted">${fmtCP(it.cp)}</s> `:''}<span class="ei-price">${fmtCP(p)}</span>${d?`<span class="pill gold">−${d}%</span>`:''}</span>
-      ${gm?'':buyer?(p==null?`<span class="small muted">sem preço</span>`:`<button class="btn sm primary" data-act="shopBuy" data-v="${it.id}" ${p>wallet?'disabled title="Moedas insuficientes"':''}>Comprar</button>`):''}
+      ${gm?stockCtl(shop,it):stockPill(q)}
+      ${gm?'':buyer?(p==null?`<span class="small muted">sem preço</span>`:q===0?`<button class="btn sm" disabled>Esgotado</button>`:`<button class="btn sm primary" data-act="shopBuy" data-v="${it.id}" ${p>wallet?'disabled title="Moedas insuficientes"':''}>Comprar</button>`):''}
     </div>
     ${open||ed?`<div class="shop-it-body">${ed?`<div class="field"><label for="siName">Nome</label><input class="inp" id="siName" maxlength="120" value="${h(it.name)}"></div>
         <div class="field"><label for="siPrice">Preço de tabela</label><input class="inp" id="siPrice" style="max-width:14rem" value="${it.cp==null?'':h(cpToPO(it.cp))}" placeholder="em PO, ou 12 po 5 pp"></div>
@@ -6991,16 +7025,19 @@ Object.assign(A,{
     if(!d){ $('#mErr').textContent='A imagem ficou grande demais. Tente outra.'; return; } if(S.shopEd) S.shopEd.img=d; closeModal(); render(); },
   rmShopImg(){ if(S.shopEd) S.shopEd.img=''; closeModal(); render(); },
   async shopSave(el){ const E=S.shopEd; if(!E||!isGM()) return; if(!E.name.trim()){ toast('Dê um nome à loja.','err'); const i=$('#shName'); if(i) i.focus(); return; }
-    const items=E.order.filter(k=>E.sel[k]).map(k=>{ const it=E.sel[k]; return {...it,key:it.key||k}; });
+    const stk={}; const items=E.order.filter(k=>E.sel[k]).map(k=>{ const {stock,...it}=E.sel[k]; stk[it.id]=stock==null?null:stock; return {...it,key:it.key||k}; });
     const old=E.id?shopById(E.id):null;
     const shop={id:E.id||rid('shop'),name:E.name.trim(),vendor:E.vendor.trim(),img:E.img||'',visible:!!E.visible,discount:E.discount||0,items,createdAt:old?old.createdAt:Date.now()};
     if(JSON.stringify(shop).length>900000){ toast('A loja ficou grande demais (descrições muito longas). Tire alguns itens.','err'); return; }
     el.disabled=true; try{ await saveShop(shop); }catch(e){ el.disabled=false; toast('Não foi possível salvar a loja.','err'); return; }
+    const ops=items.filter(it=>stk[it.id]!==(old?stockOf(shop.id,it.id):null)).map(it=>setStock(shop.id,it.id,stk[it.id]));
+    if(old) old.items.forEach(it=>{ if(!items.some(x=>x.id===it.id)&&stockOf(shop.id,it.id)!=null) ops.push(setStock(shop.id,it.id,null)); });
+    try{ await Promise.all(ops); }catch(e){ toast('A loja foi salva, mas não as quantidades. Tente de novo.','err'); }
     S.shopEd=null; S.shopOpen=shop.id; toast(old?'Loja salva.':`Loja criada${shop.visible?'':' (oculta dos jogadores)'}.`); render(); window.scrollTo(0,0); },
   shopOpen(el){ S.shopOpen=el.dataset.v; S.shopSel={}; S.shopCat=''; S.shopEditItem=null; render(); window.scrollTo(0,0); },
   shopClose(){ S.shopOpen=null; S.shopSel={}; render(); },
   async shopVis(el){ const s=shopById(el.dataset.v); if(!s||!isGM()) return; s.visible=!s.visible; render(); try{ await saveShop(s); toast(s.visible?`${s.name} está visível para os jogadores.`:`${s.name} está oculta.`); }catch(e){ toast('Não foi possível salvar.','err'); } },
-  shopDel(el){ const s=shopById(el.dataset.v); if(!s||!isGM()) return; confirmBox('Excluir loja?',`“${s.name}” e todos os itens dela somem. Os inventários dos jogadores não mudam.`,'Excluir',async()=>{ try{ await Store.del(`${shopsPath()}/${s.id}`); S.shopOpen=null; toast('Loja excluída.'); render(); }catch(e){ toast('Não foi possível excluir.','err'); } },true); },
+  shopDel(el){ const s=shopById(el.dataset.v); if(!s||!isGM()) return; confirmBox('Excluir loja?',`“${s.name}” e todos os itens dela somem. Os inventários dos jogadores não mudam.`,'Excluir',async()=>{ try{ await Promise.all(s.items.filter(it=>stockOf(s.id,it.id)!=null).map(it=>setStock(s.id,it.id,null))).catch(()=>{}); await Store.del(`${shopsPath()}/${s.id}`); S.shopOpen=null; toast('Loja excluída.'); render(); }catch(e){ toast('Não foi possível excluir.','err'); } },true); },
   shopCatF(el){ S.shopCat=el.dataset.v; render(); },
   shopExp(el){ S.exp=S.exp||{}; const k='shop:'+el.dataset.v; S.exp[k]=!S.exp[k]; render(); },
   shopSelClear(){ S.shopSel={}; render(); },
@@ -7008,14 +7045,20 @@ Object.assign(A,{
     if(sel.length){ s.items.forEach(it=>{ if(sel.includes(it.id)) it.disc=d===s.discount?null:d; }); S.shopSel={}; toast(d?`Desconto de ${d}% aplicado a ${sel.length} ite${sel.length===1?'m':'ns'}.`:`Desconto removido de ${sel.length} ite${sel.length===1?'m':'ns'}.`); }
     else { s.discount=d; s.items.forEach(it=>it.disc=null); toast(d?`Desconto de ${d}% na loja toda.`:'Desconto da loja removido.'); }
     render(); try{ await saveShop(s); }catch(e){ toast('Não foi possível salvar.','err'); } },
+  shopStkStep(el){ const s=shopById(S.shopOpen); if(!s||!isGM()) return; const id=el.dataset.v, q=stockOf(s.id,id), d=+el.dataset.d;
+    const n=q==null?(d>0?1:0):Math.max(0,q+d); setStock(s.id,id,n).catch(()=>toast('Não foi possível salvar o estoque.','err')); render(); },
+  shopStkInf(el){ const s=shopById(S.shopOpen); if(!s||!isGM()) return; setStock(s.id,el.dataset.v,null).catch(()=>toast('Não foi possível salvar o estoque.','err')); render(); },
   shopItEdit(el){ S.shopEditItem=el.dataset.v||null; render(); },
   async shopItSave(el){ const s=shopById(S.shopOpen); if(!s||!isGM()) return; const it=s.items.find(i=>i.id===el.dataset.v); if(!it) return;
     const name=$('#siName').value.trim(), pr=$('#siPrice').value.trim(), cp=pr?parsePrice(pr):null; if(pr&&cp==null){ toast('Preço inválido. Use um número em PO, ou algo como “12 po 5 pp”.','err'); return; }
     it.name=name||it.name; it.cp=cp; it.desc=$('#siDesc').value; S.shopEditItem=null; render(); try{ await saveShop(s); toast('Item atualizado.'); }catch(e){ toast('Não foi possível salvar.','err'); } },
   shopItDel(el){ const s=shopById(S.shopOpen); if(!s||!isGM()) return; const it=s.items.find(i=>i.id===el.dataset.v); if(!it) return;
-    confirmBox('Tirar da loja?',`“${it.name}” sai desta loja.`,'Tirar',async()=>{ s.items=s.items.filter(i=>i.id!==it.id); render(); try{ await saveShop(s); }catch(e){ toast('Não foi possível salvar.','err'); } },true); },
-  shopBuy(el){ const s=shopById(S.shopOpen), sh=shopBuyer(); if(!s||!sh) return; const it=s.items.find(i=>i.id===el.dataset.v); if(!it) return; const p=shopPrice(s,it); if(p==null) return;
-    sh.coins=sh.coins||{}; if(!payCoins(sh.coins,p)){ toast(`Moedas insuficientes: ${it.name} custa ${fmtCP(p)}.`,'err'); return; }
+    confirmBox('Tirar da loja?',`“${it.name}” sai desta loja.`,'Tirar',async()=>{ s.items=s.items.filter(i=>i.id!==it.id); render(); try{ if(stockOf(s.id,it.id)!=null) setStock(s.id,it.id,null).catch(()=>{}); await saveShop(s); }catch(e){ toast('Não foi possível salvar.','err'); } },true); },
+  async shopBuy(el){ const s=shopById(S.shopOpen), sh=shopBuyer(); if(!s||!sh) return; const it=s.items.find(i=>i.id===el.dataset.v); if(!it) return; const p=shopPrice(s,it); if(p==null) return;
+    sh.coins=sh.coins||{}; if(walletCP(sh.coins)<p){ toast(`Moedas insuficientes: ${it.name} custa ${fmtCP(p)}.`,'err'); return; }
+    const q=stockOf(s.id,it.id); if(q===0){ toast(`${it.name} está esgotado.`,'err'); return; }
+    if(q!=null){ el.disabled=true; try{ await takeStock(s.id,it.id,q); }catch(e){ console.warn(e); toast(`${it.name} acabou de esgotar.`,'err'); render(); return; } }
+    if(!payCoins(sh.coins,p)){ toast(`Moedas insuficientes: ${it.name} custa ${fmtCP(p)}.`,'err'); return; }
     sh.items=sh.items||[]; const inv=shopToInv(it); const ex=it.k!=='scroll'&&sh.items.find(x=>x.name===inv.name&&!x.scroll&&!x.magic===!inv.magic);
     if(ex) ex.qty=(+ex.qty||1)+1; else sh.items.push(inv);
     let extra=''; if(it.k==='eq'&&it.cat==='Arma'&&!(sh.attacks||[]).some(x=>x.name===it.ref)){ const at=weaponAttack(it.ref,sh.ab); if(at){ sh.attacks=sh.attacks||[]; sh.attacks.push(at); extra=' Adicionado aos ataques.'; } }
@@ -7045,6 +7088,7 @@ Object.assign(A,{
   async offerRefuse(el){ const o=(S.offers||[]).find(x=>x.id===el.dataset.v); if(!o) return; try{ await Store.update(`${offersPath()}/${o.id}`,{status:'rejected',doneAt:Date.now()}); toast('Contraproposta recusada. Nada mudou.'); }catch(e){ toast('Não foi possível salvar.','err'); } }
 });
 Object.assign(CH,{
+  shopStkSet(el){ const s=shopById(S.shopOpen); if(!s||!isGM()) return; setStock(s.id,el.dataset.v,parseStk(el.value)).catch(()=>toast('Não foi possível salvar o estoque.','err')); render(); },
   shopPick(el){ const E=S.shopEd; if(!E||!SHOP_CAT) return; const k=el.dataset.key, c=SHOP_CAT.find(x=>x.key===k); if(!c) return;
     if(el.checked){ if(!E.sel[k]){ E.sel[k]=shopItemFromCat(c); if(!E.order.includes(k)) E.order.push(k); } } else { delete E.sel[k]; E.order=E.order.filter(x=>x!==k); }
     const row=el.closest('.shop-pick'); if(row) row.classList.toggle('on',el.checked); shopEdRefresh(false); },
@@ -7059,6 +7103,7 @@ Object.assign(CH,{
 });
 // digitação: campos do construtor, item personalizado e valores da venda (sem redesenhar a página)
 document.addEventListener('input',e=>{ const el=e.target; if(!el.dataset) return;
+  if(el.dataset.stk&&S.shopEd){ const it=S.shopEd.sel[el.dataset.stk]; if(it) it.stock=parseStk(el.value); return; }
   if(el.dataset.shoped&&S.shopEd){ S.shopEd[el.dataset.shoped]=el.value; if(el.dataset.shoped==='q') shopEdRefresh(true); return; }
   if(el.dataset.offer){ S.offerIn=S.offerIn||{}; (S.offerIn[el.dataset.offer]=S.offerIn[el.dataset.offer]||{})[el.dataset.n]=el.value; return; }
   if(el.dataset.shopcu&&S.shopEd){ S.shopEd.cu[el.dataset.shopcu]=el.value; return; }
