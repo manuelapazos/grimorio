@@ -1493,17 +1493,18 @@ body{-webkit-tap-highlight-color:rgba(201,162,78,.18)}
 .dy-pub.on .dy-sw::after{transform:translateX(.9rem);background:var(--gold2)}
 .dy-pub:focus-within{outline:2px solid var(--gold2);outline-offset:2px}
 
-/* o caderno: papel pautado com margem vermelha e espiral */
-.dy-book{--dl:2rem;--mg:4.2rem;position:relative;border-radius:6px 10px 10px 6px;background:#3a2417;padding:0 0 0 18px;box-shadow:0 20px 40px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.4)}
-.dy-book::before{content:"";position:absolute;left:4px;top:18px;bottom:18px;width:22px;z-index:2;pointer-events:none;
-  background:radial-gradient(circle at 11px 50%,#1b120c 0 4px,transparent 4.5px) 0 0/22px 2rem repeat-y,
-             linear-gradient(90deg,transparent 0 9px,rgba(220,205,170,.9) 9px 13px,transparent 13px) 0 .6rem/22px 2rem repeat-y}
-.dy-page{position:relative;color:#2b1c12;border-radius:3px 8px 8px 3px;padding:var(--dl) 1.4rem calc(var(--dl)*2) var(--mg);min-height:70vh;
-  background-color:#f7f0dc;
-  background-image:linear-gradient(90deg,transparent calc(var(--mg) - .9rem),rgba(190,55,55,.5) calc(var(--mg) - .9rem),rgba(190,55,55,.5) calc(var(--mg) - .8rem),transparent calc(var(--mg) - .8rem)),
-    repeating-linear-gradient(180deg,transparent 0,transparent calc(var(--dl) - 1px),rgba(70,105,160,.22) calc(var(--dl) - 1px),rgba(70,105,160,.22) var(--dl));
-  box-shadow:inset 8px 0 14px -8px rgba(0,0,0,.35)}
-.dy-cover{display:flex;align-items:flex-start;gap:1rem;min-height:calc(var(--dl)*3);margin-bottom:var(--dl)}
+/* a folha: pergaminho envelhecido, bordas irregulares e manchas */
+.dy-defs{position:absolute;width:0;height:0;overflow:hidden}
+.dy-book{--dl:2rem;position:relative;filter:drop-shadow(0 14px 22px rgba(0,0,0,.35))}
+.dy-paper{position:absolute;inset:0;border-radius:3px;filter:url(#dyRough);pointer-events:none;
+  background-color:#ead9b0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='900'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 -1.2 .68'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% 45%,rgba(255,248,225,.55) 0%,rgba(255,248,225,0) 60%),
+    radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(120,72,24,.38) 100%);
+  background-size:240px 240px,900px 900px,100% 100%,100% 100%;
+  box-shadow:inset 0 0 40px rgba(110,62,18,.45),inset 0 0 6px rgba(80,45,10,.5)}
+.dy-page{position:relative;color:#2b1c12;padding:2.6rem 2.6rem 3.4rem 2.8rem;min-height:70vh}
+.dy-cover{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.4rem;padding-bottom:1rem;border-bottom:1px solid rgba(110,70,30,.35)}
 .dy-por{width:4rem;height:4rem;object-fit:cover;border-radius:6px;border:2px solid #2b1c12;flex:none;transform:rotate(-2deg);box-shadow:2px 3px 6px rgba(0,0,0,.25)}
 .dy-title,.dy-in.dy-title{font-family:var(--fd);font-weight:500;font-size:2.2rem;line-height:calc(var(--dl)*1.5);margin:0;color:#7e1616;width:100%}
 .dy-by{color:#6a5340;font-family:var(--fsc);line-height:var(--dl)}
@@ -1511,19 +1512,22 @@ body{-webkit-tap-highlight-color:rgba(201,162,78,.18)}
 .dy-blocks{display:flex;flex-direction:column}
 .dy-blk{position:relative;border-radius:4px}
 .dy-in{display:block;width:100%;border:none;background:transparent;color:inherit;font:inherit;padding:0;margin:0;border-radius:3px;outline:none}
-.dy-in::placeholder{color:rgba(80,60,40,.42);font-style:italic}
-.dy-in:focus{background:rgba(201,162,78,.12);box-shadow:0 0 0 2px rgba(201,162,78,.35)}
-.dy-h1{font-family:var(--fd);font-weight:500;font-size:1.95rem;line-height:var(--dl);padding-top:var(--dl)!important;margin:0;color:#2b1c12}
-input.dy-h1{height:calc(var(--dl)*2)}
-.dy-h2{font-family:var(--fsc);font-weight:500;font-size:1.35rem;line-height:var(--dl);margin:0;color:#7e1616;letter-spacing:.02em}
-input.dy-h2{height:var(--dl)}
-.dy-date{font-style:italic;color:#6a5340;line-height:var(--dl);text-align:right;font-size:1rem}
+.dy-in::placeholder{color:rgba(90,60,30,.45);font-style:italic}
+.dy-in:focus{background:rgba(255,246,220,.35);box-shadow:0 0 0 2px rgba(150,105,40,.35)}
+.dy-h1{font-family:var(--fd);font-weight:500;font-size:1.95rem;line-height:1.25;margin:1.1rem 0 .2rem;color:#2b1c12;white-space:pre-wrap;overflow-wrap:anywhere}
+textarea.dy-h1,textarea.dy-h2{resize:none;overflow:hidden;display:block}
+.dy-blk>.dy-h1,.dy-blk>.dy-h2{margin:0}
+.dy-b-h1{margin:1.1rem 0 .2rem}
+.dy-b-h2{margin:.6rem 0 .15rem}
+.dy-blk:first-child,.dy-blocks>.dy-h1:first-child{margin-top:0}
+.dy-h2{font-family:var(--fsc);font-weight:500;font-size:1.35rem;line-height:1.3;margin:.6rem 0 .15rem;color:#7e1616;letter-spacing:.02em;white-space:pre-wrap;overflow-wrap:anywhere}
+.dy-date{font-style:italic;color:#6a5340;line-height:var(--dl);text-align:right;font-size:1rem;margin:.2rem 0}
 input.dy-date{height:var(--dl)}
 .dy-date-row{display:flex;align-items:center;gap:.4rem}
 .dy-today{flex:none;border:1px solid rgba(80,60,40,.3);background:transparent;border-radius:99px;font:inherit;font-size:.78rem;color:#6a5340;padding:0 .5rem;line-height:1.3rem;cursor:pointer;opacity:0;transition:opacity .15s}
 .dy-blk:hover .dy-today,.dy-blk:focus-within .dy-today{opacity:1}
-.dy-text,.dy-textv{font-size:1.08rem;line-height:var(--dl);white-space:pre-wrap;overflow-wrap:anywhere}
-textarea.dy-text{resize:none;overflow:hidden;min-height:calc(var(--dl)*2)}
+.dy-text,.dy-textv{font-size:1.08rem;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:.2rem 0 .5rem}
+textarea.dy-text{resize:none;overflow:hidden;min-height:3.6em}
 .dy-todo-head{display:flex;align-items:center;gap:.6rem}
 .dy-todo-t{font-family:var(--fsc);font-size:1.12rem;line-height:var(--dl);color:#4a3322}
 input.dy-todo-t{height:var(--dl)}
@@ -1554,7 +1558,6 @@ input.dy-item-v{height:var(--dl)}
 .dy-c.del:hover{background:#9b2323}
 .dy-item .dy-c{color:#6a5340;background:none;width:1.5rem}
 .dy-item .dy-c:hover{background:rgba(155,35,35,.12);color:#9b2323}
-.dy-b-h1>.dy-ctl{top:calc(var(--dl)*.4)}
 .dy-empty{font-style:italic;color:#7a6650;line-height:var(--dl);margin:0}
 
 /* barra de adicionar */
@@ -1578,9 +1581,7 @@ input.dy-item-v{height:var(--dl)}
 
 @media (hover:none){ .dy-item-x,.dy-today{opacity:1} }
 @media (max-width:640px){
-  .dy-book{--mg:2.6rem;padding-left:12px}
-  .dy-book::before{left:0}
-  .dy-page{padding-right:.8rem}
+  .dy-page{padding:1.8rem 1.2rem 2.6rem 1.3rem}
   .dy-title{font-size:1.75rem}
   .dy-h1{font-size:1.6rem}
   .dy-cover{gap:.7rem}
@@ -7197,10 +7198,10 @@ function dyBlockEdit(b,i,n){
       <button class="dy-c" data-act="dyMove" data-b="${b.id}" data-v="1" ${i===n-1?'disabled':''} title="Descer" aria-label="Descer">${DY_ICON.down}</button>
       <button class="dy-c del" data-act="dyDel" data-b="${b.id}" title="Apagar" aria-label="Apagar ${DY_TYPES[b.t].toLowerCase()}">${IC.trash}</button></div>`;
   let body='';
-  if(b.t==='h1') body=`<input class="dy-in dy-h1" data-dy="v" data-b="${b.id}" data-k="${k}" value="${h(b.v)}" placeholder="Título" aria-label="Título" maxlength="300">`;
-  else if(b.t==='h2') body=`<input class="dy-in dy-h2" data-dy="v" data-b="${b.id}" data-k="${k}" value="${h(b.v)}" placeholder="Subtítulo" aria-label="Subtítulo" maxlength="300">`;
+  if(b.t==='h1') body=`<textarea class="dy-in dy-h1 dy-grow" data-dy="v" data-b="${b.id}" data-k="${k}" rows="1" placeholder="Título" aria-label="Título" maxlength="300">${h(b.v)}</textarea>`;
+  else if(b.t==='h2') body=`<textarea class="dy-in dy-h2 dy-grow" data-dy="v" data-b="${b.id}" data-k="${k}" rows="1" placeholder="Subtítulo" aria-label="Subtítulo" maxlength="300">${h(b.v)}</textarea>`;
   else if(b.t==='date') body=`<div class="dy-date-row"><input class="dy-in dy-date" data-dy="v" data-b="${b.id}" data-k="${k}" value="${h(b.v)}" placeholder="Data (ex.: 15 de Mirtul, 1492 CV)" aria-label="Data" maxlength="300"><button class="dy-today" data-act="dyToday" data-b="${b.id}" title="Usar a data de hoje">hoje</button></div>`;
-  else if(b.t==='text') body=`<textarea class="dy-in dy-text" data-dy="v" data-b="${b.id}" data-k="${k}" rows="2" placeholder="Escreva o que aconteceu…" aria-label="Texto">${h(b.v)}</textarea>`;
+  else if(b.t==='text') body=`<textarea class="dy-in dy-text dy-grow" data-dy="v" data-b="${b.id}" data-k="${k}" rows="2" placeholder="Escreva o que aconteceu…" aria-label="Texto">${h(b.v)}</textarea>`;
   else if(b.t==='todo'){ const st=b.items.filter(x=>x.v.trim()||x.done), dn=st.filter(x=>x.done).length;
     body=`<div class="dy-todo"><div class="dy-todo-head"><input class="dy-in dy-todo-t" data-dy="v" data-b="${b.id}" data-k="${k}" value="${h(b.v)}" placeholder="Objetivos" aria-label="Nome da lista" maxlength="300">${st.length?`<span class="dy-prog">${dn}/${st.length}</span>`:''}</div>
       <ul class="dy-items">${b.items.map(it=>`<li class="dy-item ${it.done?'done':''}"><label class="dy-chk"><input type="checkbox" data-act-change="dyCheck" data-b="${b.id}" data-i="${it.id}" ${it.done?'checked':''} aria-label="Concluído"><span class="dy-box" aria-hidden="true"></span></label>
@@ -7232,7 +7233,8 @@ function viewDiaryScreen(){
     :(blocks.map(dyBlockView).join('')||`<p class="dy-empty">Nada escrito ainda.</p>`);
   const tools=edit?`<div class="dy-tools" role="toolbar" aria-label="Adicionar ao diário"><span class="dy-tools-l small">Adicionar</span>
       ${Object.entries(DY_TYPES).map(([t,l])=>`<button class="dy-tool" data-act="dyAdd" data-v="${t}" title="Adicionar ${l.toLowerCase()}" aria-label="Adicionar ${l.toLowerCase()}">${DY_ICON[t]}<span>${l}</span></button>`).join('')}</div>`:'';
-  return `<main class="wrap dy-main">${top}<div class="dy-book ${edit?'editing':''}"><div class="dy-page" data-scroll="dypage">${head}<div class="dy-blocks">${body}</div></div></div>${tools}</main>`;
+  return `<main class="wrap dy-main">${top}<svg class="dy-defs" aria-hidden="true" focusable="false"><filter id="dyRough" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+    <div class="dy-book ${edit?'editing':''}"><div class="dy-paper" aria-hidden="true"></div><div class="dy-page" data-scroll="dypage">${head}<div class="dy-blocks">${body}</div></div></div>${tools}</main>`;
 }
 function dyCard(d){
   const sh=sheetById(d.sid), st=dyStats(d), owner=(S.camp&&S.camp.names&&S.camp.names[d.ownerId])||d.ownerName||'';
@@ -7256,14 +7258,14 @@ function viewDiaries(){
 }
 
 /* ===== Depois de desenhar: altura dos textos e foco ===== */
-function dyGrow(el){ const lh=parseFloat(getComputedStyle(el).lineHeight)||32; el.style.height='auto'; el.style.height=Math.max(lh*2,Math.ceil((el.scrollHeight-1)/lh)*lh)+'px'; }
+function dyGrow(el){ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }
 function dyAfter(){
   if(!S.diaryOpen) return;
-  document.querySelectorAll('textarea.dy-text').forEach(dyGrow);
+  document.querySelectorAll('textarea.dy-grow').forEach(dyGrow);
   const D=S.diary; if(D&&D.focus){ const el=document.querySelector(`[data-k="${CSS.escape(D.focus)}"]`); D.focus=null;
     if(el){ el.focus({preventScroll:true}); const r=el.getBoundingClientRect(); if(r.bottom>innerHeight-90||r.top<60) el.scrollIntoView({block:'center',behavior:'smooth'}); try{ const n=el.value.length; el.setSelectionRange(n,n); }catch(e){} } }
 }
-window.addEventListener('resize',()=>{ if(S.diaryOpen) document.querySelectorAll('textarea.dy-text').forEach(dyGrow); });
+window.addEventListener('resize',()=>{ if(S.diaryOpen) document.querySelectorAll('textarea.dy-grow').forEach(dyGrow); });
 
 /* ===== Ações ===== */
 const dyBlock = id=> S.diary&&S.diary.doc ? S.diary.doc.blocks.find(b=>b.id===id) : null;
